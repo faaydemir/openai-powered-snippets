@@ -156,6 +156,10 @@ handler: {
     }
 }
 ```
+### model (optional)
+Overrides the global `openAIModel` setting for this specific command (e.g., `gpt-4` or `gpt-3.5-turbo`). When omitted, the global `Model` setting is used.
+### temperature (optional)
+Overrides the default sampling temperature for this specific command (e.g., `0` or `0.2`). When omitted, the default temperature is used.
 ## Functions
 TODO
 

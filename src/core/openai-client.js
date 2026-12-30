@@ -15,7 +15,24 @@ const models = {
     DAVINCI: "text-davinci-003"
 };
 
+const DEFAULT_GPT_TEMPERATURE = 0.7;
+const DEFAULT_DAVINCI_TEMPERATURE = 0;
+
 let model = models.GPT;
+
+function resolveModel(options) {
+    const customModel = typeof options?.model === "string" ? options.model.trim() : "";
+    return customModel || model;
+}
+
+function resolveTemperature(options, defaultTemperature) {
+    const rawTemp = options?.temperature;
+    if (rawTemp === undefined || rawTemp === null || rawTemp === "" || typeof rawTemp === "boolean") {
+        return defaultTemperature;
+    }
+    const parsed = Number(rawTemp);
+    return Number.isFinite(parsed) ? parsed : defaultTemperature;
+}
 
 export class OpenAIAnswer {
     constructor(fullText) {
@@ -47,14 +64,15 @@ export function setOpenAIModel(openAImodel) {
 
 /**
  * @param  {String} prompt
+ * @param  {{ model?: string, temperature?: number }} [options]
  * @returns {OpenAIAnswer} answer
  */
-export async function askToOpenAIDavinci(prompt) {
+export async function askToOpenAIDavinci(prompt, options) {
     try {
         const response = await openai.createCompletion({
-            model: "text-davinci-003",
+            model: models.DAVINCI,
             prompt: prompt,
-            temperature: 0,
+            temperature: resolveTemperature(options, DEFAULT_DAVINCI_TEMPERATURE),
             max_tokens: 2048,
             top_p: 1.0,
             frequency_penalty: 0.0,
@@ -68,16 +86,17 @@ export async function askToOpenAIDavinci(prompt) {
 
 /**
  * @param  {String} prompt
+ * @param  {{ model?: string, temperature?: number }} [options]
  * @returns {OpenAIAnswer} answer
  */
-export async function askToOpenAIGPT(prompt) {
+export async function askToOpenAIGPT(prompt, options) {
     try {
         const response = await openai.createChatCompletion({
-            model: model,
+            model: resolveModel(options),
             messages: [
                 { role: "user", content: prompt },
             ],
-            temperature: 0.7,
+            temperature: resolveTemperature(options, DEFAULT_GPT_TEMPERATURE),
             max_tokens: 2048,
         });
         return new OpenAIAnswer(response.data.choices[0].message.content);
@@ -86,10 +105,10 @@ export async function askToOpenAIGPT(prompt) {
     }
 }
 
-export default async function askToOpenAI(prompt) {
-    if (model === models.DAVINCI) {
-        return await askToOpenAIDavinci(prompt);
+export default async function askToOpenAI(prompt, options) {
+    if (resolveModel(options) === models.DAVINCI) {
+        return await askToOpenAIDavinci(prompt, options);
     } else {
-        return await askToOpenAIGPT(prompt);
+        return await askToOpenAIGPT(prompt, options);
     }
 }
