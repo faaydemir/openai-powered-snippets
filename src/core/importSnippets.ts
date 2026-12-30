@@ -78,16 +78,35 @@ async function importFolder(folderPath: string) {
 	};
 }
 
+type CommandDefinition = {
+	name?: string;
+	description?: string;
+	template?: string;
+	prompt?: string;
+	handler?: any;
+	model?: string;
+	temperature?: number;
+};
+
+function createCommand(command: CommandDefinition, fallbackName?: string): Command {
+	return new Command(
+		command.name ?? fallbackName,
+		command.template ?? command.prompt,
+		command.handler,
+		command.description,
+		{
+			model: command.model,
+			temperature: command.temperature
+		}
+	);
+}
+
 async function importJsSnipFile(jsSnippetDefinition: string) {
 	let commandRunnerContext = getCommandRunnerContext();
 	let userDefinitions = eval(jsSnippetDefinition);
 	if (userDefinitions.commands) {
-		userDefinitions.commands.forEach((command: { name: any; template: any; prompt: any; handler: any; }) => {
-			commandRunnerContext.addCommand(new Command(
-				command.name,
-				command.template ?? command.prompt,
-				command.handler
-			));
+		userDefinitions.commands.forEach((command: CommandDefinition) => {
+			commandRunnerContext.addCommand(createCommand(command));
 		});
 	}
 	if (userDefinitions.variables) {
@@ -144,21 +163,13 @@ export function importSnippetObject(userSnippets: SnippetDefinition) {
 	if (userSnippets.commands) {
 		if (Array.isArray(userSnippets.commands)) {
 			for (const command of userSnippets.commands) {
-				commandRunnerContext.addCommand(new Command(
-					command.name,
-					command.template ?? command.prompt,
-					command.handler
-				));
+				commandRunnerContext.addCommand(createCommand(command));
 			}
 		}
 		else {
 			for (const commandKey in userSnippets.commands) {
 				const command = userSnippets.commands[commandKey];
-				commandRunnerContext.addCommand(new Command(
-					command.name ?? commandKey,
-					command.template ?? command.prompt,
-					command.handler
-				));
+				commandRunnerContext.addCommand(createCommand(command, commandKey));
 			}
 		}
 	}

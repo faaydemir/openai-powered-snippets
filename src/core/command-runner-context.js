@@ -154,7 +154,10 @@ export class CommandRunnerContext {
         const prompt = command.prepare(system, user);
         this.setSystemVariable(new Variable(systemVariableNames.prompt, prompt));
         this.setSystemVariable(new Variable(systemVariableNames.question, prompt));
-        const answer = await askToOpenAI(prompt);
+        const answer = await askToOpenAI(prompt, {
+            model: command.model,
+            temperature: command.temperature
+        });
         if (!answer) {
             throw Error("Could not get response from OpenAI.");
         }
